@@ -217,6 +217,31 @@
   .onut .note{margin-top:7px;text-align:center;font-size:9.8px;color:#7d90b0;line-height:1.55}
   .oadd{width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#04222b;font-weight:800;font-size:16px;font-family:inherit}
   .oadd:active{transform:scale(.985)}
+  /* ===== big cards: أكلت النهارده + آخر الأيام ===== */
+  .bigcard{padding:18px 16px 16px;border-radius:30px}
+  .bigcard h2{font-size:18px;margin:0}
+  .bighead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .bigcount{font-size:12px;color:#9ff0e2;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.3);border-radius:999px;padding:4px 10px}
+  .bigring{position:relative;width:168px;height:168px;margin:2px auto 6px}
+  .bigring .ringtext b{font-size:42px;color:#eaf3ff}
+  .bigring .ringtext span{font-size:11.5px;margin-top:2px}
+  .eatcard .frow2{padding:13px 0;gap:10px}
+  .eatcard .frow2 .fn{font-size:15.5px}
+  .eatcard .frow2 .fn small{font-size:12px;margin-top:4px;line-height:1.45}
+  .eatcard .qty2 button{width:36px;height:36px;font-size:18px}
+  .eatcard .qty2 span{min-width:30px;font-size:15px}
+  .eatcard .frow2 .x{width:36px;height:36px;flex:0 0 36px;font-size:14px;border-radius:11px}
+  .eatcard .empty{font-size:13.5px;line-height:1.7;padding:6px 2px}
+  .eatcard .ftot{font-size:14px;margin-top:14px;padding-top:12px}
+  .eatcard .ftot b{font-size:20px}
+  .hcircs{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:12px 8px;justify-items:center;margin-top:2px}
+  .hcirc{width:100%;max-width:124px;aspect-ratio:1/1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:linear-gradient(160deg,rgba(45,212,191,.15),rgba(56,189,248,.09));border:1px solid rgba(45,212,191,.32);padding:6px;text-align:center}
+  .hcirc small{font-size:10.5px;color:#9fb2d4;line-height:1.2}
+  .hcirc b{font-size:23px;color:#eaf3ff;line-height:1.05}
+  .hcirc span{font-size:9.5px;color:#8fa6c8}
+  .hcirc em{font-style:normal;font-size:9.5px;color:#7dd3fc;margin-top:2px}
+  .histcard .empty{font-size:13.5px;line-height:1.7;padding:10px 2px;text-align:center}
   /* ===== weight tab ===== */
   .wbig{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:2px 0 4px}
   .wbig b{font-size:42px;line-height:1;color:var(--accent)}
@@ -298,6 +323,27 @@
 
   <!-- الأكل -->
   <section id="tab-food" class="hide">
+    <div class="card bigcard eatcard">
+      <div class="bighead">
+        <h2>أكلت النهارده</h2>
+        <span class="bigcount" id="f-count">لسه فاضي</span>
+      </div>
+      <div class="bigring">
+        <svg class="ring" viewBox="0 0 120 120">
+          <circle class="bg" cx="60" cy="60" r="50"></circle>
+          <circle id="ring-eat" class="fg" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"></circle>
+        </svg>
+        <div class="ringtext"><b id="f-tot">0</b><span id="f-totsub">من 2400 كالوري</span></div>
+      </div>
+      <div id="f-today"></div>
+      <div class="ftot"><span>بروتين النهارده</span><span><b id="f-totp">0</b> جرام</span></div>
+    </div>
+
+    <div class="card bigcard histcard">
+      <h2>آخر الأيام</h2>
+      <div id="f-hist" class="hcircs"></div>
+    </div>
+
     <div class="card">
       <h2>النهارده</h2>
       <div class="rings">
@@ -357,16 +403,6 @@
       </div>
     </div>
 
-    <div class="card">
-      <h2>أكلت النهارده</h2>
-      <div id="f-today"></div>
-      <div class="ftot"><span>إجمالي النهارده</span><span><b id="f-tot">0</b> كالوري</span></div>
-    </div>
-
-    <div class="card">
-      <h2>آخر الأيام</h2>
-      <div id="f-hist"></div>
-    </div>
   </section>
 
   <!-- الوزن -->
@@ -736,6 +772,11 @@ function fRenderToday(){
   var pn=document.getElementById('fr-pro-num'); if(pn) pn.textContent = Math.round(pro);
   var ps=document.getElementById('fr-pro-sub'); if(ps) ps.textContent = 'من '+pt+'غ بروتين';
   fRing('ring-pro', pt>0?pro/pt:0, pro>pt, '#a78bfa');
+  var ts2=document.getElementById('f-totsub'); if(ts2) ts2.textContent='من '+t+' كالوري';
+  var tp=document.getElementById('f-totp'); if(tp) tp.textContent=Math.round(pro);
+  var cnt=document.getElementById('f-count');
+  if(cnt) cnt.textContent = fToday.length ? (fToday.length===1?'صنف واحد':fToday.length+' أصناف') : 'لسه فاضي';
+  fRing('ring-eat', t>0?tot/t:0, tot>t, '#2dd4bf');
   var msg;
   if(left>0) msg='باقي لك '+left+' كالوري';
   else if(left===0) msg='وصلت هدفك بالظبط';
@@ -786,8 +827,8 @@ function fRenderHist(){
     var w=+localStorage.getItem('water_'+k)||0;
     if(tot===0 && w===0) continue;
     var d=new Date(); d.setDate(d.getDate()-i);
-    out+='<div class="hrow"><div class="d">'+(i===0?'النهارده':ARDAYS[d.getDay()])+'</div>'+
-         '<div class="v"><b>'+tot+'</b> كالوري</div><div class="v"><b>'+(Math.round(w*10)/10)+'</b> لتر</div></div>';
+    out+='<div class="hcirc"><small>'+(i===0?'النهارده':ARDAYS[d.getDay()])+'</small>'+
+         '<b>'+tot+'</b><span>كالوري</span><em>'+(Math.round(w*10)/10)+' لتر</em></div>';
   }
   box.innerHTML = out || '<div class="empty">لسه مفيش أيام مسجلة.</div>';
 }
