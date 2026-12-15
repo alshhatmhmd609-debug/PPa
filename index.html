@@ -323,7 +323,12 @@
 
   <!-- الأكل -->
   <section id="tab-food" class="hide">
-    <div class="card bigcard eatcard">
+    <div class="card bigcard histcard">
+      <h2>آخر الأيام</h2>
+      <div id="f-hist" class="hcircs"></div>
+    </div>
+
+<div class="card bigcard eatcard">
       <div class="bighead">
         <h2>أكلت النهارده</h2>
         <span class="bigcount" id="f-count">لسه فاضي</span>
@@ -339,10 +344,32 @@
       <div class="ftot"><span>بروتين النهارده</span><span><b id="f-totp">0</b> جرام</span></div>
     </div>
 
-    <div class="card bigcard histcard">
-      <h2>آخر الأيام</h2>
-      <div id="f-hist" class="hcircs"></div>
+        <div class="card">
+      <h2>ضيف أكل</h2>
+      <div class="qa">
+        <input id="q-in" placeholder="اكتب: اكلت بيض" autocomplete="off" enterkeyhint="done">
+        <button class="qsend" id="q-send" onclick="quickAdd()" aria-label="ضيف"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20V6M12 6l-6 6M12 6l6 6" fill="none" stroke="#04222b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="qmsg" id="q-msg"></div>
+      <div class="qbtns">
+        <button class="qbtn" onclick="pickPhoto()"><em>📷</em>صوّر</button>
+        <button class="qbtn" onclick="openManual()"><em>✍️</em>يدوي</button>
+        <button class="qbtn" onclick="goTab('calc')"><em>🔑</em>المفتاح</button>
+      </div>
+      <input id="photo-in" type="file" accept="image/*" capture="environment" style="display:none" onchange="onPhoto(this)">
+      <div id="ai-out" style="margin-top:10px"></div>
     </div>
+
+    <div class="card">
+      <h2>الأكل</h2>
+      <div class="pickwrap">
+        <button class="pickbtn" onclick="openPicker()" aria-label="اختار أكل">
+          <span class="in"><em>🍽️</em><b>اختار أكل</b></span>
+        </button>
+        <div class="pickhint" id="pick-hint">٧٣ صنف جاهز — دوس واختار</div>
+      </div>
+    </div>
+
 
     <div class="card">
       <h2>النهارده</h2>
@@ -376,33 +403,6 @@
         <button onclick="fWater(1)">+ لتر</button>
       </div>
     </div>
-
-    <div class="card">
-      <h2>ضيف أكل</h2>
-      <div class="qa">
-        <input id="q-in" placeholder="اكتب: اكلت بيض" autocomplete="off" enterkeyhint="done">
-        <button class="qsend" id="q-send" onclick="quickAdd()" aria-label="ضيف"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20V6M12 6l-6 6M12 6l6 6" fill="none" stroke="#04222b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="qmsg" id="q-msg"></div>
-      <div class="qbtns">
-        <button class="qbtn" onclick="pickPhoto()"><em>📷</em>صوّر</button>
-        <button class="qbtn" onclick="openManual()"><em>✍️</em>يدوي</button>
-        <button class="qbtn" onclick="goTab('calc')"><em>🔑</em>المفتاح</button>
-      </div>
-      <input id="photo-in" type="file" accept="image/*" capture="environment" style="display:none" onchange="onPhoto(this)">
-      <div id="ai-out" style="margin-top:10px"></div>
-    </div>
-
-    <div class="card">
-      <h2>الأكل</h2>
-      <div class="pickwrap">
-        <button class="pickbtn" onclick="openPicker()" aria-label="اختار أكل">
-          <span class="in"><em>🍽️</em><b>اختار أكل</b></span>
-        </button>
-        <div class="pickhint" id="pick-hint">٧٣ صنف جاهز — دوس واختار</div>
-      </div>
-    </div>
-
   </section>
 
   <!-- الوزن -->
