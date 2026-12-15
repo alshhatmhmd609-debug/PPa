@@ -166,6 +166,7 @@
   .mbtns button{flex:1;padding:12px;border-radius:12px;border:0;font-size:14px;font-family:inherit}
   .mbtns .ok{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#04222b;font-weight:700}
   .mbtns .no{background:#1d2b4a;color:#cfe0ff;border:1px solid #2b3a5c}
+  .eatenline{text-align:center;font-size:11.5px;color:#9fb2d4;margin:-2px 0 6px}
   .goalsbtn{width:100%;margin-top:10px;padding:11px 12px;border-radius:12px;border:1px solid #2b3a5c;background:rgba(45,212,191,.10);color:#9ff0e2;font-size:12.5px;font-family:inherit;font-weight:600}
 
   /* ===== picker circle + sheet ===== */
@@ -332,7 +333,7 @@
             <circle class="bg" cx="60" cy="60" r="50"></circle>
             <circle id="ring-cal" class="fg" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"></circle>
           </svg>
-          <div class="ringtext"><b id="fr-cal-num">0</b><span id="fr-cal-sub">من 2000 كالوري</span></div>
+          <div class="ringtext"><b id="fr-cal-num">0</b><span id="fr-cal-sub">فاضل من 2000 كالوري</span></div>
         </div>
         <div class="ringwrap">
           <svg class="ring" viewBox="0 0 120 120">
@@ -368,8 +369,9 @@
           <circle class="bg" cx="60" cy="60" r="50"></circle>
           <circle id="ring-eat" class="fg" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"></circle>
         </svg>
-        <div class="ringtext"><b id="f-tot">0</b><span id="f-totsub">من 2000 كالوري</span></div>
+        <div class="ringtext"><b id="f-tot">0</b><span id="f-totsub">فاضل من 2000 كالوري</span></div>
       </div>
+      <div class="eatenline" id="f-eaten"></div>
       <div id="f-today"></div>
       <div class="ftot"><span>بروتين النهارده</span><span><b id="f-totp">0</b> جرام</span></div>
     </div>
@@ -806,25 +808,27 @@ function fRenderToday(){
          '<button class="x" onclick="fDel('+i+')">✕</button></div>';
   }
   box.innerHTML = out || '<div class="empty">لسه مسجلتش أكل النهارده. اكتب فوق «اكلت بيض» أو اضغط على أي دايرة.</div>';
-  var tEl=document.getElementById('f-tot'); if(tEl) tEl.textContent = tot;
-  var t=fTarget(), left=t-tot;
-  document.getElementById('fr-cal-num').textContent = tot;
-  document.getElementById('fr-cal-sub').textContent = 'من '+t+' كالوري';
+  var t=fTarget(), left=t-tot, bigL=(left>=0?left:Math.abs(left));
+  var tEl=document.getElementById('f-tot'); if(tEl) tEl.textContent = bigL;
+  var elab=(left>=0 ? ('فاضل من '+t+' كالوري') : 'عدّيت هدفك');
+  var ts0=document.getElementById('f-totsub'); if(ts0) ts0.textContent = elab;
+  var en=document.getElementById('f-eaten'); if(en) en.textContent = (left>=0 ? ('أكلت '+tot+' كالوري') : ('أكلت '+tot+' من '+t));
+  document.getElementById('fr-cal-num').textContent = bigL;
+  document.getElementById('fr-cal-sub').textContent = elab;
   fRing('ring-cal', t>0?tot/t:0, tot>t, '#2dd4bf');
   var pt=fProTarget();
   var pn=document.getElementById('fr-pro-num'); if(pn) pn.textContent = Math.round(pro);
   var ps=document.getElementById('fr-pro-sub'); if(ps) ps.textContent = 'من '+pt+'غ بروتين';
   fRing('ring-pro', pt>0?pro/pt:0, pro>pt, '#a78bfa');
-  var ts2=document.getElementById('f-totsub'); if(ts2) ts2.textContent='من '+t+' كالوري';
   var tp=document.getElementById('f-totp'); if(tp) tp.textContent=Math.round(pro);
   var gb=document.getElementById('goals-btn'); if(gb) gb.textContent='⚙️ أهدافي اليومية · '+t+' كالوري';
   var cnt=document.getElementById('f-count');
   if(cnt) cnt.textContent = fToday.length ? (fToday.length===1?'صنف واحد':fToday.length+' أصناف') : 'لسه فاضي';
   fRing('ring-eat', t>0?tot/t:0, tot>t, '#2dd4bf');
   var msg;
-  if(left>0) msg='باقي لك '+left+' كالوري';
-  else if(left===0) msg='وصلت هدفك بالظبط';
-  else msg='عدّيت هدفك بـ '+Math.abs(left)+' كالوري';
+  if(left>0) msg='أكلت '+tot+' من '+t+' كالوري · فاضل '+left;
+  else if(left===0) msg='وصلت هدفك بالظبط · '+tot+' كالوري';
+  else msg='عدّيت هدفك بـ '+Math.abs(left)+' كالوري · أكلت '+tot+' من '+t;
   document.getElementById('f-hint').textContent = msg;
   fRenderWater();
   fRenderHist();
