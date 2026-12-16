@@ -2234,5 +2234,18 @@ bodySVG = function(side, uid){
 };
 try { if (typeof renderEx === 'function') { renderEx('home'); renderEx('tab'); } } catch (e) {}
 </script>
+
+<style id="no-ex-style">
+nav button[data-tab="ex"]{display:none!important}
+#tab-ex{display:none!important}
+#ex-home,#plan-home{display:none!important}
+</style>
+<script id="no-ex-script">
+(function(){
+  try{ if(typeof SCREENS!=='undefined'){ var i=SCREENS.indexOf('ex'); if(i>=0) SCREENS.splice(i,1); } }catch(e){}
+  try{ if(typeof goTab==='function'){ var _g=goTab; window.goTab=function(t){ if(t==='ex'){ t='home'; } return _g(t); }; } }catch(e){}
+  var b=document.querySelector('nav button[data-tab="ex"]'); if(b && b.parentNode) b.parentNode.removeChild(b);
+})();
+</script>
 </body>
 </html>
