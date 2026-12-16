@@ -21,6 +21,7 @@
   header{padding:12px 16px 4px;text-align:center}
   header h1{margin:0;font-size:19px}
   header p{margin:4px 0 0;color:var(--muted);font-size:12px}
+  .todaydate{margin-top:6px;display:inline-block;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.35);color:#7ff0e2;font-size:12px;padding:3px 10px;border-radius:999px}
   .wrap{padding:0 14px;max-width:520px;margin:0 auto}
   .card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;border:1px solid var(--line)}
   .card h2{margin:0 0 10px;font-size:15px;color:var(--accent)}
@@ -285,6 +286,7 @@
 <header>
   <h1>سعراتي</h1>
   <p>احسب احتياجك، سجّل أكلك، واشرب ميتك</p>
+  <div class="todaydate" id="h-date"></div>
 </header>
 
 <div class="wrap">
@@ -994,7 +996,25 @@ function fRing(id, frac, over, color){
 }
 
 /* ---- آخر الأيام ---- */
-var ARDAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+var ARMONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function fDateAr(k){
+  var y,m,d;
+  if(typeof k==='string'){
+    var p=k.split('-'); y=+p[0]; m=+p[1]; d=+p[2];
+  }else{ y=k.getFullYear(); m=k.getMonth()+1; d=k.getDate(); }
+  return d+' '+(ARMONTHS[m-1]||'');
+}
+function fDayName(k){
+  var p=k.split('-');
+  var d=new Date(+p[0], (+p[1])-1, +p[2]);
+  return ARDAYS[d.getDay()];
+}
+function fShowHeaderDate(){
+  var el=document.getElementById('h-date'); if(!el) return;
+  el.textContent=fDayName(fday())+' '+fDateAr(fday());
+}
+
+var ARDAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function fday(off){
   var d=new Date(); if(off) d.setDate(d.getDate()+off);
   return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -1009,7 +1029,7 @@ function fRenderHist(){
     var w=+localStorage.getItem('water_'+k)||0;
     if(tot===0 && w===0) continue;
     var d=new Date(); d.setDate(d.getDate()-i);
-    out+='<div class="hcirc"><small>'+(i===0?'النهارده':ARDAYS[d.getDay()])+'</small>'+
+    out+='<div class="hcirc"><small>'+(i===0?'النهارده · ':'')+fDateAr(k)+'</small>'+
          '<b>'+tot+'</b><span>كالوري</span><em>'+(Math.round(w*10)/10)+' لتر</em></div>';
   }
   box.innerHTML = out || '<div class="empty">لسه مفيش أيام مسجلة.</div>';
@@ -1020,6 +1040,7 @@ function fInit(){
   if(se) se.oninput = function(){ fRenderList(this.value); };
   fRenderList('');
   fRenderToday();
+  fShowHeaderDate();
   var qi=document.getElementById('q-in');
   if(qi) qi.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); quickAdd(); } };
   var mm=document.getElementById('manual-mask');
