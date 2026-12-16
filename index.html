@@ -170,6 +170,12 @@
   .goalsbtn{width:100%;margin-top:10px;padding:11px 12px;border-radius:12px;border:1px solid #2b3a5c;background:rgba(45,212,191,.10);color:#9ff0e2;font-size:12.5px;font-family:inherit;font-weight:600}
 
   /* ===== picker circle + sheet ===== */
+  .drgroup{font-size:12.5px;color:var(--muted);margin:16px 0 0;font-weight:700}
+  #dr-energy,#dr-soda{max-height:none;overflow:visible;margin-top:8px}
+  .drnote{font-size:10.5px;color:var(--muted);margin-top:14px;line-height:1.7}
+  .pickcats{display:flex;gap:8px;margin-top:10px}
+  .pickcats button{flex:1;font-family:inherit;font-size:12px;padding:9px 0;border-radius:12px;border:1px solid rgba(45,212,191,.3);background:rgba(45,212,191,.08);color:#cfe0ff}
+  .pickcats button.on{background:linear-gradient(140deg,#2dd4bf,#38bdf8);color:#04222b;font-weight:700;border-color:transparent}
   .pickwrap{display:flex;flex-direction:column;align-items:center;gap:9px;padding:6px 0 4px}
   .pickbtn{width:120px;height:120px;border-radius:50%;border:0;padding:0;background:linear-gradient(140deg,#2dd4bf,#38bdf8);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(45,212,191,.24)}
   .pickbtn .in{width:107px;height:107px;border-radius:50%;background:rgba(11,19,35,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
@@ -402,6 +408,15 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2>مشروبات</h2>
+      <div class="drgroup">مشروبات طاقة · علبة 250 مل</div>
+      <div class="fgrid" id="dr-energy"></div>
+      <div class="drgroup">غازيات · علبة 330 مل</div>
+      <div class="fgrid" id="dr-soda"></div>
+      <div class="drnote" id="dr-note"></div>
+    </div>
+
     <div class="card bigcard histcard">
       <h2>آخر الأيام</h2>
       <div id="f-hist" class="hcircs"></div>
@@ -473,6 +488,11 @@
       <button class="sheetx" onclick="closePicker()" aria-label="قفل">✕</button>
     </div>
     <input id="f-search" placeholder="دوّر: فول، فراخ، رز..." autocomplete="off">
+    <div class="pickcats">
+      <button class="on" id="cat-all" onclick="fSetCat('all')">الكل</button>
+      <button id="cat-food" onclick="fSetCat('food')">أكل</button>
+      <button id="cat-drink" onclick="fSetCat('drink')">مشروبات</button>
+    </div>
     <div class="fgrid" id="f-list"></div>
   </div>
 </div>
@@ -629,7 +649,7 @@ var FOOD=[
 {n:"كنافة",p:"قطعة 80غ",k:268,pr:5,e:1},
 {n:"حلاوة طحينية",p:"30غ",k:141,pr:4},
 {n:"آيس كريم",p:"سكوب 66غ",k:137,pr:2},
-{n:"بيبسي",p:"علبة 330مل",k:139,pr:0},
+{n:"بيبسي",p:"علبة 330مل",k:139,pr:0,dr:2},
 {n:"عصير برتقان",p:"كوب 240مل",k:112,pr:2},
 {n:"قهوة بلبن",p:"كوب 240مل (140مل قهوة + 100مل لبن)",k:62,pr:3,e:1},
 {n:"شاي بسكر",p:"كوب 240مل + 3 ملاعق صغيرة سكر",k:51,pr:0,e:1},
@@ -649,10 +669,28 @@ var FOOD=[
 {n:"بروتين واي",p:"سكوب 30غ",k:106,pr:23},
 {n:"نسكافيه 3 في 1",p:"ساشيه 18غ",k:77,pr:0},
 {n:"نسكافيه رتش",p:"ساشيه 21غ",k:90,pr:1},
-{n:"قهوة سادة",p:"فنجان صغير 60مل",k:1,pr:0}
+{n:"قهوة سادة",p:"فنجان صغير 60مل",k:1,pr:0},
+/* ---------- مشروبات: السعرات من صفحات الشركات الرسمية ---------- */
+{n:"ريد بول",p:"علبة 250مل",k:113,pr:0,dr:1},
+{n:"ريد بول بدون سكر",p:"علبة 250مل",k:5,pr:0,dr:1},
+{n:"ريد بول زيرو",p:"علبة 250مل",k:5,pr:0,dr:1},
+{n:"ريد بول خوخ",p:"علبة 250مل",k:113,pr:0,dr:1},
+{n:"ريد بول مشمش-فراولة",p:"علبة 250مل",k:113,pr:0,dr:1},
+{n:"ريد بول توت أزرق",p:"علبة 250مل",k:113,pr:0,dr:1},
+{n:"ريد بول أساي",p:"علبة 250مل",k:110,pr:0,dr:1},
+{n:"بيبسي زيرو",p:"علبة 330مل",k:0,pr:0,dr:2},
+{n:"كوكاكولا",p:"علبة 330مل",k:139,pr:0,dr:2},
+{n:"كوكاكولا زيرو",p:"علبة 330مل",k:0,pr:0,dr:2},
+{n:"سفن أب",p:"علبة 330مل",k:130,pr:0,dr:2},
+{n:"سفن أب فري",p:"علبة 330مل",k:0,pr:0,dr:2}
 ];
 /* grams per portion + unit word + fat per portion; carbs derived so 4p+4c+9f ~ kcal */
 var FDX={'فول مدمس':[200,'طبق',7],'طعمية':[30,'قرص',5],'كشري':[350,'طبق',10],'رز أبيض مطبوخ':[150,'كوب',1],'رز بالشعرية':[150,'كوب',4],'مكرونة مطبوخة':[150,'كوب',1.5],'مكرونة بالبشاميل':[320,'طبق',20],'عيش بلدي':[90,'رغيف',2],'عيش فينو':[60,'رغيف',2],'عيش سن':[70,'رغيف',2],'توست':[28,'شريحة',1],'فراخ صدر مشوي':[150,'حصة',5],'فراخ ورك مشوي':[150,'حصة',11],'بانيه':[120,'قطعة',9],'لحمة بقري مشوية':[150,'حصة',11],'لحمة مفرومة':[150,'حصة',27.5],'كفتة مشوية':[150,'حصة',20],'كبدة إسكندراني':[190,'ساندوتش',18],'سمك مشوي':[150,'حصة',2],'سمك مقلي':[150,'حصة',27],'تونة معلبة':[80,'علبة',6],'بيض مسلوق':[50,'بيضة',5.3],'بيض مقلي':[50,'بيضة',7.2],'جبنة بيضا':[30,'حصة',6],'جبنة رومي':[30,'حصة',8.4],'جبنة شيدر':[20,'شريحة',6.8],'لبن كامل':[240,'كوب',8],'لبن خالي الدسم':[240,'كوب',0.5],'زبادي':[100,'علبة',3.3],'زبادي يوناني':[150,'حصة',9],'بطاطس مقلية':[100,'حصة',15],'بطاطس مسلوقة':[150,'حصة',0.2],'بطاطس بالفرن':[150,'حصة',2],'سلطة خضرا':[200,'طبق',3],'ملوخية':[250,'طبق',5],'بامية':[250,'طبق',6],'محشي':[200,'حصة',9],'شوربة عدس':[300,'طبق',3],'موز':[118,'حبة',0.4],'تفاح':[150,'حبة',0.3],'برتقان':[140,'حبة',0.2],'عنب':[151,'كوب',0.2],'بطيخ':[280,'شريحة',0.4],'تمر':[24,'حصة',0.1],'مكسرات':[30,'حفنة',15],'لوز':[30,'حفنة',15],'فول سوداني':[30,'حفنة',14],'شوكولاتة':[30,'حصة',9],'بسبوسة':[80,'قطعة',10],'كنافة':[80,'قطعة',11],'حلاوة طحينية':[30,'حصة',9],'آيس كريم':[66,'سكوب',7],'بيبسي':[330,'علبة',0],'عصير برتقان':[240,'كوب',0.2],'قهوة بلبن':[240,'كوب',2.5],'شاي بسكر':[240,'كوب',0],'شاي بدون سكر':[240,'كوب',0],'شاورما فراخ':[200,'ساندوتش',18],'شاورما لحمة':[200,'ساندوتش',24],'برجر':[180,'ساندوتش',28],'بيتزا':[107,'شريحة',11],'فطير مشلتت':[100,'قطعة',18],'سجق':[100,'حصة',27],'حواوشي':[190,'رغيف',22],'فطائر جبن':[100,'قطعة',16],'كفتة بالطحينة':[200,'طبق',24],'شكشوكة':[300,'طبق',15],'فول بالزيت':[200,'طبق',14],'أرز بلبن':[240,'كوب',7],'بروتين واي':[30,'سكوب',1],'نسكافيه 3 في 1':[18,'ساشيه',2.5],'نسكافيه رتش':[21,'ساشيه',3],'قهوة سادة':[60,'فنجان',0]};
+var DRX={'ريد بول':[250,'علبة',0],'ريد بول بدون سكر':[250,'علبة',0],'ريد بول زيرو':[250,'علبة',0],
+'ريد بول خوخ':[250,'علبة',0],'ريد بول مشمش-فراولة':[250,'علبة',0],'ريد بول توت أزرق':[250,'علبة',0],
+'ريد بول أساي':[250,'علبة',0],'بيبسي زيرو':[330,'علبة',0],'كوكاكولا':[330,'علبة',0],
+'كوكاكولا زيرو':[330,'علبة',0],'سفن أب':[330,'علبة',0],'سفن أب فري':[330,'علبة',0]};
+for(var _dk in DRX){ if(!FDX[_dk]) FDX[_dk]=DRX[_dk]; }
 (function(){
   for(var i=0;i<FOOD.length;i++){
     var f=FOOD[i], x=FDX[f.n];
@@ -680,7 +718,7 @@ function fAmtTxt(it,q){
   q=q||1;
   var a='';
   if(it.gm===1){ a=Math.round(q*100)+'غ'; }
-  else if(it.u){ a=fPlural(Math.round(q),it.u)+(it.w ? ' · '+Math.round(it.w*q)+'غ' : ''); }
+  else if(it.u){ a=fPlural(Math.round(q),it.u)+(it.w ? ' · '+Math.round(it.w*q)+(it.dm?'مل':'غ') : ''); }
   var s=(a ? a+' · ' : '')+Math.round(it.k*q)+' كالوري';
   if(it.pr){ s+=' · بروتين '+r1(it.pr*q)+'غ'; }
   return s;
@@ -699,7 +737,7 @@ function fAdd(i, q){
   var f=FOOD[i]; if(!f) return;
   q = (q>0) ? q : 1;
   var hit=fToday.filter(function(x){return x.n===f.n})[0];
-  if(hit){ hit.q=(hit.q||1)+q; } else { fToday.push({n:f.n,k:f.k,pr:f.pr,q:q,u:fUn(f),w:Math.round(fGr(f)),c:f.c,f:f.f,gm:0}); }
+  if(hit){ hit.q=(hit.q||1)+q; } else { fToday.push({n:f.n,k:f.k,pr:f.pr,q:q,u:fUn(f),w:Math.round(fGr(f)),c:f.c,f:f.f,gm:0,dm:f.dr?1:0}); }
   fSave(); fRenderToday();
 }
 function openManual(){
@@ -757,7 +795,7 @@ function fEmoji(n){
   ['طعميه','🧆'],['شكشوكه','🍳'],['فطير','🥞'],['موز','🍌'],['تفاح','🍎'],
   ['برتقان','🍊'],['عنب','🍇'],['بطيخ','🍉'],['تمر','🌴'],['مكسرات','🥜'],['لوز','🥜'],
   ['سوداني','🥜'],['شوكولاته','🍫'],['بسبوسه','🍰'],['كنافه','🍮'],['حلاوه','🍬'],['ايس','🍨'],['كريم','🍨'],
-  ['شاي بسكر','🍵']];
+  ['شاي بسكر','🍵'],['ريد بول','🥤'],['كوكاكولا','🥤'],['كولا','🥤'],['سفن','🥤'],['زيرو','🥤'],['فري','🥤']];
   var f=fNorm(n);
   for(var i=0;i<M.length;i++){ if(f.indexOf(M[i][0])>=0) return M[i][1]; }
   return '🍽️';
@@ -788,15 +826,42 @@ function fRenderList(q){
   var nq=fNorm(q), out='';
   for(var i=0;i<FOOD.length;i++){
     var f=FOOD[i];
+    if(fCat==='drink' && !f.dr) continue;
+    if(fCat==='food' && f.dr) continue;
     if(nq && fNorm(f.n).indexOf(nq)<0 && fNorm(f.p).indexOf(nq)<0) continue;
     out+='<button class="fc" onclick="fPick('+i+')" title="'+f.p+'">'+
          '<span class="cir"><em>'+fEmoji(f.n)+'</em><b>'+f.k+'</b></span>'+
          '<span class="nm">'+f.n+'</span>'+
-         '<span class="pr"><b>'+(f.pr||0)+'غ</b> بروتين</span></button>';
+         '<span class="pr">'+(f.dr ? f.p : ('<b>'+(f.pr||0)+'غ</b> بروتين'))+'</span></button>';
   }
   box.innerHTML = out || '<div class="empty" style="grid-column:1/-1;text-align:center">مفيش نتايج، جرّب كلمة تانية أو اكتبها فوق في الصندوق.</div>';
 }
 
+var fCat='all';
+function fSetCat(c){
+  fCat=c;
+  var ids={all:'cat-all',food:'cat-food',drink:'cat-drink'};
+  for(var k in ids){ var b=document.getElementById(ids[k]); if(b) b.className=(k===c?'on':''); }
+  var se=document.getElementById('f-search'); fRenderList(se?se.value:'');
+}
+function fRenderDrinks(){
+  var e=document.getElementById('dr-energy'), s2=document.getElementById('dr-soda');
+  if(!e||!s2) return;
+  var oe='', os='';
+  for(var i=0;i<FOOD.length;i++){
+    var f=FOOD[i]; if(!f.dr) continue;
+    var b='<button class="fc" onclick="fPick('+i+')" title="'+f.p+'">'+
+          '<span class="cir"><em>'+fEmoji(f.n)+'</em><b>'+f.k+'</b></span>'+
+          '<span class="nm">'+f.n+'</span>'+
+          '<span class="pr">'+f.p+'</span></button>';
+    if(f.dr===1) oe+=b; else os+=b;
+  }
+  e.innerHTML=oe; s2.innerHTML=os;
+  var n=document.getElementById('dr-note');
+  if(n) n.textContent='السعرات من صفحات الشركات نفسها (ريد بول، كوكاكولا، بيبسي، سفن أب) لكل علبة. دوس على المشروب تحدد العدد أو الملي.';
+  var ph=document.getElementById('pick-hint');
+  if(ph) ph.textContent=FOOD.length+' صنف جاهز — دوس واختار';
+}
 function fRenderToday(){
   var box=document.getElementById('f-today'); if(!box) return;
   var tot=0, pro=0, out='';
@@ -895,7 +960,7 @@ function fInit(){
   if(saved>0 && !localStorage.getItem('food_target')){ localStorage.setItem('food_target', saved); fRenderToday(); }
 }
 fInit();
-try{ goTab('food'); }catch(e){}
+try{ fRenderDrinks(); goTab('food'); }catch(e){}
 
 /* ---- الضيف السريع: صندوق واحد ---- */
 var qBusy=false, qTimer=null;
@@ -1062,25 +1127,25 @@ function oneRender(){
   document.getElementById('one-num').textContent=oneN;
   document.getElementById('one-unit').textContent=fPluralWord(oneN,fUn(f));
   var eq=document.getElementById('one-eq');
-  if(eq){ eq.textContent=(oneM==='c') ? ('يعني '+Math.round(A)+' جرام') : ''; }
+  if(eq){ eq.textContent=(oneM==='c') ? ('يعني '+Math.round(A)+(f.dr?' مل':' جرام')) : ''; }
   document.getElementById('one-kcal').textContent=Math.round(f.k*r);
   document.getElementById('one-pr').textContent=r1((f.pr||0)*r);
   document.getElementById('one-c').textContent=r1((f.c||0)*r);
   document.getElementById('one-f').textContent=r1((f.f||0)*r);
   var p100=function(v){ return r1((v||0)*100/w); };
-  document.getElementById('one-per').textContent='لكل 100 جرام: '+Math.round(f.k*100/w)+' كالوري · بروتين '+p100(f.pr)+'غ · كارب '+p100(f.c)+'غ · دهون '+p100(f.f)+'غ';
+  document.getElementById('one-per').textContent=(f.dr?'لكل 100 مل: ':'لكل 100 جرام: ')+Math.round(f.k*100/w)+' كالوري · بروتين '+p100(f.pr)+'غ · كارب '+p100(f.c)+'غ · دهون '+p100(f.f)+'غ';
 }
 function oneAdd(){
   var f=FOOD[oneI]; if(!f) return;
   var w=fGr(f), A=oneAmt(); if(!(A>0)) return;
   var r=A/w, it;
   if(oneM==='c'){
-    it={n:f.n,k:Math.round(f.k),pr:Math.round((f.pr||0)*10)/10,c:Math.round((f.c||0)*10)/10,f:Math.round((f.f||0)*10)/10,q:oneN,u:fUn(f),w:Math.round(w),gm:0};
+    it={n:f.n,k:Math.round(f.k),pr:Math.round((f.pr||0)*10)/10,c:Math.round((f.c||0)*10)/10,f:Math.round((f.f||0)*10)/10,q:oneN,u:fUn(f),w:Math.round(w),gm:0,dm:f.dr?1:0};
   } else {
-    it={n:f.n,k:Math.round(f.k*100/w),pr:Math.round((f.pr||0)*100/w*10)/10,c:Math.round((f.c||0)*100/w*10)/10,f:Math.round((f.f||0)*100/w*10)/10,q:Math.round(A)/100,u:'100غ',gm:1};
+    it={n:f.n,k:Math.round(f.k*100/w),pr:Math.round((f.pr||0)*100/w*10)/10,c:Math.round((f.c||0)*100/w*10)/10,f:Math.round((f.f||0)*100/w*10)/10,q:Math.round(A)/100,u:(f.dr?'100مل':'100غ'),gm:1,dm:f.dr?1:0};
   }
   fToday.push(it); fSave(); fRenderToday();
-  var amtTxt=(oneM==='c') ? (fPlural(oneN,fUn(f))+' · '+Math.round(A)+'غ') : (Math.round(A)+'غ');
+  var amtTxt=(oneM==='c') ? (fPlural(oneN,fUn(f))+' · '+Math.round(A)+(f.dr?'مل':'غ')) : (Math.round(A)+(f.dr?'مل':'غ'));
   closeOne(); closePicker();
   qDone('اتضاف <b>'+f.n+'</b> · '+amtTxt+' · '+Math.round(f.k*r)+' كالوري · '+r1((f.pr||0)*r)+'غ بروتين ✅');
 }
