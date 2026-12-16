@@ -2247,5 +2247,18 @@ nav button[data-tab="ex"]{display:none!important}
   var b=document.querySelector('nav button[data-tab="ex"]'); if(b && b.parentNode) b.parentNode.removeChild(b);
 })();
 </script>
+
+<style id="person-bg-fix">
+body::before{
+  display:block !important;
+  content:"";
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(760px 470px at 50% -10%,rgba(96,165,250,.24),rgba(96,165,250,0) 68%),url(person.webp);
+  background-repeat:no-repeat;
+  background-position:50% -10%,50% 46px;
+  background-size:auto,min(118vw,540px) auto;
+  opacity:.15;
+}
+</style>
 </body>
 </html>
