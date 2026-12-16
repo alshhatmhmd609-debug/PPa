@@ -905,7 +905,7 @@ function fSetCat(c){
   var se=document.getElementById('f-search'); fRenderList(se?se.value:'');
   var qe=document.getElementById('all-q'); fRenderAll(qe?qe.value:'');
 }
-var fRenderToken=0;
+var fRenderToken=0, fFirstLoad=true;
 function fRenderAll(q){
   var box=document.getElementById('f-all'); if(!box) return;
   var ld=document.getElementById('f-load'); if(ld) ld.hidden=false;
@@ -932,7 +932,8 @@ function fRenderAll(q){
       if(ims[z].complete) continue;
       left++; ims[z].addEventListener('load',one); ims[z].addEventListener('error',one);
     }
-    if(left<=0) setTimeout(fdone,200); else setTimeout(fdone,1800);
+    if(fFirstLoad){ fFirstLoad=false; setTimeout(fdone,Math.max(700,left>0?900:0)); }
+    else if(left<=0) setTimeout(fdone,200); else setTimeout(fdone,1800);
   }
   });
 }
