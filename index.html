@@ -2263,5 +2263,60 @@ document.body.insertAdjacentHTML('afterbegin','<div id="person-bg" aria-hidden="
 </script>
 <script src="foodimg.js"></script>
 <script>try{if(typeof fRenderList==="function"){var _q=document.getElementById("f-search");fRenderList(_q?_q.value:"");fRenderAll("");}}catch(e){}</script>
+
+<style id="install-ui">
+#install-bar{position:fixed;left:10px;right:10px;bottom:70px;z-index:70;display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:18px;border:1px solid rgba(96,165,250,.35);
+  background:linear-gradient(180deg,rgba(15,28,52,.97),rgba(9,17,34,.97));
+  box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#install-bar[hidden]{display:none!important}
+#install-bar .ib-ic{width:38px;height:38px;border-radius:12px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(140deg,#2b7cff,#4fc3f7);color:#04101f}
+#install-bar .ib-txt{flex:1 1 auto;min-width:0;text-align:right;line-height:1.35}
+#install-bar .ib-txt b{display:block;font-size:14px;color:#eaf2ff}
+#install-bar .ib-txt span{display:block;font-size:11px;color:#9fb6d6;margin-top:2px}
+#ib-btn{flex:0 0 auto;border:0;border-radius:12px;padding:10px 14px;font-family:inherit;font-weight:800;font-size:13px;
+  color:#04101f;background:linear-gradient(140deg,#4fc3f7,#2b7cff);white-space:nowrap}
+#ib-x{flex:0 0 auto;background:none;border:0;color:#7e93b3;font-size:20px;line-height:1;padding:4px 2px}
+body.has-ib{padding-bottom:196px}
+</style>
+<div id="install-bar" hidden>
+  <span class="ib-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3v10.2l3.6-3.6 1.5 1.5L12 16.2 6.9 11.1l1.5-1.5L12 13.2V3h0zM5 19h14v2H5z"/></svg></span>
+  <span class="ib-txt"><b>ثبّت التطبيق</b><span id="ib-sub">أيقونة على شاشتك تفتح زي أي تطبيق</span></span>
+  <button id="ib-btn" type="button">ثبّت</button>
+  <button id="ib-x" type="button" aria-label="إغلاق">×</button>
+</div>
+<script id="install-js">
+(function(){
+  var bar=document.getElementById('install-bar'), btn=document.getElementById('ib-btn'),
+      sub=document.getElementById('ib-sub'), x=document.getElementById('ib-x');
+  if(!bar||!btn) return;
+  var standalone=false;
+  try{ standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true; }catch(e){}
+  if(standalone) return;
+  try{ if(localStorage.getItem('ib_hide')==='1') return; }catch(e){}
+  var deferred=null, shown=false;
+  var ua=navigator.userAgent||'';
+  var isIOS=/iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  function show(){ if(shown) return; shown=true; bar.hidden=false; document.body.classList.add('has-ib'); }
+  function hide(remember){ bar.hidden=true; document.body.classList.remove('has-ib'); if(remember){ try{ localStorage.setItem('ib_hide','1'); }catch(e){} } }
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred=e; show(); });
+  window.addEventListener('appinstalled', function(){ hide(true); });
+  btn.addEventListener('click', function(){
+    if(deferred && typeof deferred.prompt==='function'){
+      try{ deferred.prompt(); }catch(e){}
+      var p=deferred.userChoice;
+      if(p && p.then){ p.then(function(){ deferred=null; hide(false); }); }
+      else { deferred=null; hide(false); }
+      return;
+    }
+    if(isIOS){ sub.textContent='من زر المشاركة ⤴ اختار «إضافة إلى الشاشة الرئيسية»'; }
+    else { sub.textContent='من قائمة المتصفح ⋮ اختار «تثبيت التطبيق»'; }
+  });
+  x.addEventListener('click', function(){ hide(true); });
+  setTimeout(function(){ if(isIOS){ sub.textContent='آيفون: المشاركة ⤴ ثم «إضافة إلى الشاشة الرئيسية»'; } show(); }, 1800);
+})();
+</script>
+
 </body>
 </html>
