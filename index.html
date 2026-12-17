@@ -576,6 +576,27 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
     #one-sheet .onut{padding:10px}
   }
 </style>
+<style id="steps-group-css">
+  .st-num{font-size:52px;font-weight:800;color:#eaf2ff;line-height:1;letter-spacing:-1px;margin:0 0 8px}
+  .st-lbl{font-size:14px;font-weight:700;color:#9fb2d4;display:block;margin-bottom:4px}
+  #st-go{margin-top:16px;display:none}
+  #st-hint{display:block;margin-top:12px;font-size:11.5px;color:#8199bb;line-height:1.6}
+  #gr-body{padding:14px 14px 30px}
+  .gr-card{background:rgba(9,18,34,.6);border:1px solid rgba(96,165,250,.22);border-radius:16px;padding:14px;margin-bottom:12px}
+  .gr-h{font-size:15px;font-weight:800;color:#eaf2ff;margin:0 0 6px}
+  .gr-s{font-size:12px;color:#9fb2d4;line-height:1.7}
+  .gr-mem{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .gr-chip{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#12213a;border:1px solid #24314f;color:#cfe0ff}
+  .gr-chip.ad{background:linear-gradient(90deg,#3b82f6,#60a5fa);color:#fff;border:0;font-weight:700}
+  .gr-req{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 0;border-top:1px solid #1b2740}
+  .gr-req:first-of-type{border-top:0;padding-top:2px}
+  .gr-req .nm{font-size:13px;color:#eaf2ff;font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gr-req .em{font-size:10.5px;color:#7d90b0;direction:ltr;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gr-btns{display:flex;gap:6px;flex:0 0 auto}
+  .gr-b{font-size:12px;padding:8px 12px;border-radius:10px;border:0;font-family:inherit;font-weight:700}
+  .gr-b.y{background:linear-gradient(90deg,#3b82f6,#60a5fa);color:#fff}
+  .gr-b.n{background:#16213c;color:#9fb2d4;border:1px solid #24314f}
+</style>
 </head>
 <body>
 <div class="splash" id="splash"><div class="ring"></div><b>سعراتي</b><span>بجهّز قايمتك…</span></div>
@@ -742,8 +763,10 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
   <section id="tab-steps" class="screen hide">
     <div class="empty-screen">
       <div class="es-ic"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9 7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg></div>
-      <b>لسه فاضي</b>
-      <span>خطواتك هتظهر هنا لما تبدأ تسجلها.<br>مفيش أرقام من عندنا.</span>
+      <div class="st-num" id="st-num">0</div>
+      <b class="st-lbl">خطوة النهارده</b>
+      <button class="goalsbtn" id="st-go" onclick="stStepsEnable()">شغّل عدّاد الخطوات</button>
+      <span id="st-hint">العدّاد بيشتغل والتطبيق مفتوح</span>
     </div>
   </section>
 
@@ -757,11 +780,7 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
 
   <!-- ================= مجموعة ================= -->
   <section id="tab-group" class="screen hide">
-    <div class="empty-screen">
-      <div class="es-ic"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="9" cy="8.4" r="3.2" fill="currentColor"/><circle cx="16.6" cy="9.4" r="2.5" fill="currentColor" opacity=".75"/><path d="M2.8 19.4c0-3.2 2.8-5.4 6.2-5.4s6.2 2.2 6.2 5.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15.6 14.4c3 .2 5.2 2.2 5.2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".75"/></svg></div>
-      <b>لسه فاضي</b>
-      <span>لسه مش في مجموعة.<br>لما تنضم لواحدة، هتلاقيها هنا.</span>
-    </div>
+    <div class="scr-pad" id="gr-body"></div>
   </section>
 
   <!-- ================= الإعدادات ================= -->
@@ -2614,5 +2633,160 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
 })();
 </script>
 
+<script id="steps-group-js">
+/* ================= عدّاد الخطوات الحقيقي ================= */
+(function(){
+  var smooth = 9.81, armed = false, lastStep = 0, count = 0, running = false;
+  var supported = (typeof DeviceMotionEvent !== 'undefined');
+  var needPerm = supported && (typeof DeviceMotionEvent.requestPermission === 'function');
+  var permState = needPerm ? 'ask' : 'ok';
+  function $(id){ return document.getElementById(id); }
+  function dayKey(){
+    var d = new Date();
+    return 'steps:' + d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+  }
+  function load(){
+    try{ count = parseInt(localStorage.getItem(dayKey()) || '0', 10) || 0; }catch(e){ count = 0; }
+  }
+  function save(){ try{ localStorage.setItem(dayKey(), String(count)); }catch(e){} }
+  function render(){
+    var n = $('st-num'), g = $('st-go'), h = $('st-hint');
+    if(n) n.textContent = String(count);
+    if(g) g.style.display = (supported && permState === 'ask') ? 'inline-block' : 'none';
+    if(h){
+      if(!supported) h.textContent = 'المتصفح ده مش بيبعت حساس الحركة';
+      else if(permState === 'ask') h.textContent = 'اضغط الزرار فوق ووافق على إذن الحركة عشان يبدأ يعد';
+      else h.textContent = 'العدّاد شغال — سيب التطبيق مفتوح وهو بيعد';
+    }
+  }
+  function onMotion(e){
+    var a = e.accelerationIncludingGravity || e.acceleration;
+    if(!a || a.x == null) return;
+    var m = Math.sqrt(a.x*a.x + a.y*a.y + a.z*a.z);
+    if(!isFinite(m) || m <= 0) return;
+    smooth = smooth * 0.85 + m * 0.15;
+    var d = m - smooth, now = Date.now();
+    if(now - lastStep > 1200) armed = false;   /* وقفة طويلة: صفّر الحالة */
+    if(!armed){
+      if(d > 1.15 && now - lastStep > 250){ armed = true; lastStep = now; }
+    } else if(now - lastStep > 250 && d < 0){
+      armed = false; lastStep = now;
+      count++; save(); render();
+    }
+  }
+  function start(){
+    if(running) return;
+    running = true;
+    window.addEventListener('devicemotion', onMotion);
+    render();
+  }
+  window.stStepsEnable = function(){
+    if(!supported){ render(); return; }
+    if(typeof DeviceMotionEvent.requestPermission === 'function'){
+      DeviceMotionEvent.requestPermission().then(function(s){
+        if(s === 'granted'){ permState = 'ok'; start(); }
+        render();
+      }).catch(function(){ render(); });
+    } else { permState = 'ok'; start(); }
+  };
+  window.stStepsRender = function(){ load(); render(); };
+  window.stStepsTest = function(n){ count = n|0; save(); render(); };
+  load(); render();
+  if(supported) start();
+})();
+
+/* ================= مجموعة بابلو ================= */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc2(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function card(title, body, btn){
+    return '<div class="gr-card"><div class="gr-h">' + esc2(title) + '</div><div class="gr-s">' + body + '</div>' + (btn||'') + '</div>';
+  }
+  function fail(err){
+    var box = $('gr-body'); if(!box) return;
+    var m = (err && (err.message || err.details || err.hint)) || '';
+    var txt = /does not exist|schema cache|PGRST202|PGRST204|42P01|404/i.test(m)
+      ? 'المجموعة لسه مش متفعّلة على النسخة دي — ناقصة جداول ووظائف Supabase.'
+      : 'مش عارف يجيب بيانات المجموعة دلوقتي. جرّب تاني.';
+    box.innerHTML = card('مجموعة بابلو', txt);
+  }
+  function draw(d){
+    var box = $('gr-body'); if(!box) return;
+    if(!d || !d.ok){ fail({message:'no_group'}); return; }
+    var nm = esc2(d.name || 'بابلو'), html = '';
+    if(d.role){
+      html += '<div class="gr-card"><div class="gr-h">' + nm + '</div><div class="gr-s">'
+            + (d.role === 'admin' ? 'انت المشرف على المجموعة — أي حد عايز يخش يبعتلك طلب.' : 'انت عضو في المجموعة.')
+            + '</div><div class="gr-mem">';
+      (d.members || []).forEach(function(m){
+        html += '<span class="gr-chip' + (m.role === 'admin' ? ' ad' : '') + '">' + esc2(m.name) + (m.role === 'admin' ? ' · مشرف' : '') + '</span>';
+      });
+      html += '</div></div>';
+      if(d.role === 'admin'){
+        var reqs = d.requests || [];
+        html += '<div class="gr-card"><div class="gr-h">طلبات الانضمام</div>';
+        if(!reqs.length) html += '<div class="gr-s">مفيش طلبات جديدة.</div>';
+        else reqs.forEach(function(r){
+          html += '<div class="gr-req"><div style="min-width:0"><span class="nm">' + esc2(r.name) + '</span>'
+                + '<span class="em">' + esc2(r.email || '') + '</span></div><div class="gr-btns">'
+                + '<button class="gr-b y" onclick="grDecide(\'' + r.id + '\',1)">موافقة</button>'
+                + '<button class="gr-b n" onclick="grDecide(\'' + r.id + '\',0)">رفض</button></div></div>';
+        });
+        html += '</div>';
+      }
+    } else if(d.pending){
+      html += card(nm, 'طلبك مستني موافقة المشرف.');
+    } else {
+      html += card(nm, 'لو عايز تنضم للمجموعة، ابعت طلب والمشرف هيوافق عليه.',
+                   '<button class="goalsbtn" style="margin-top:12px" onclick="grAsk()">اطلب الانضمام</button>');
+    }
+    box.innerHTML = html;
+  }
+  window.grLoad = function(){
+    var box = $('gr-body'); if(!box) return;
+    if(!window.sb){ box.innerHTML = card('مجموعة بابلو', 'الحسابات مش جاهزة على النسخة دي.'); return; }
+    box.innerHTML = card('مجموعة بابلو', 'لحظة…');
+    window.sb.auth.getSession().then(function(r){
+      var s = r && r.data && r.data.session;
+      if(!s){
+        box.innerHTML = card('مجموعة بابلو', 'ادخل بحسابك عشان تشوف المجموعة وتطلب الانضمام.',
+          '<button class="goalsbtn" style="margin-top:12px" onclick="openAuth(\'login\')">دخول</button>');
+        return;
+      }
+      window.sb.rpc('sg_my').then(function(res){
+        if(res.error){ fail(res.error); return; }
+        draw(res.data);
+      }).catch(function(){ fail({}); });
+    }).catch(function(){ fail({}); });
+  };
+  window.grAsk = function(){
+    if(!window.sb) return;
+    window.sb.auth.getUser().then(function(u){
+      var nm = '';
+      try{ nm = (u && u.data && u.data.user && u.data.user.user_metadata && u.data.user.user_metadata.name) || ''; }catch(e){}
+      return window.sb.rpc('sg_request', { p_name: nm || null });
+    }).then(function(res){
+      if(res && res.error){ alert('مش عارف يبعت الطلب دلوقتي.'); return; }
+      window.grLoad();
+    }).catch(function(){ alert('مش عارف يبعت الطلب دلوقتي.'); });
+  };
+  window.grDecide = function(id, ok){
+    if(!window.sb) return;
+    window.sb.rpc('sg_decide', { p_req: id, p_ok: !!ok }).then(function(res){
+      if(res && res.error){ alert('مش عارف ينفّذ الطلب.'); return; }
+      window.grLoad();
+    }).catch(function(){ alert('حصل خطأ.'); });
+  };
+  var _goTab = window.goTab;
+  if(typeof _goTab === 'function'){
+    window.goTab = function(t){
+      var r = _goTab.apply(this, arguments);
+      try{ if(t === 'group') window.grLoad(); }catch(e){}
+      try{ if(t === 'steps' && window.stStepsRender) window.stStepsRender(); }catch(e){}
+      return r;
+    };
+  }
+})();
+</script>
 </body>
 </html>
