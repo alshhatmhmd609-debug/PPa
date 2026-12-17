@@ -2641,6 +2641,9 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
   var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var needPerm = supported && isIOS && (typeof DeviceMotionEvent.requestPermission === 'function');
   var permState = needPerm ? 'ask' : 'ok';
+  var NATIVE = (window.SeraatiNative && window.SeraatiNative.available === true) ? window.SeraatiNative : null;
+  var nativeTimer = null;
+  if(NATIVE) permState = 'ok';
   function $(id){ return document.getElementById(id); }
   function dayKey(){
     var d = new Date();
@@ -2655,7 +2658,8 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
     if(n) n.textContent = String(count);
     if(g) g.style.display = (supported && permState === 'ask') ? 'inline-block' : 'none';
     if(h){
-      if(!supported) h.textContent = 'المتصفح ده مش بيبعت حساس الحركة';
+      if(NATIVE) h.textContent = 'العدّاد شغال من حساس التليفون — بيعد وهو مقفول كمان';
+      else if(!supported) h.textContent = 'المتصفح ده مش بيبعت حساس الحركة';
       else if(permState === 'ask') h.textContent = 'اضغط الزرار فوق ووافق على إذن الحركة عشان يبدأ يعد';
       else h.textContent = 'العدّاد شغال — سيب التطبيق مفتوح وهو بيعد';
     }
@@ -2681,7 +2685,20 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
     window.addEventListener('devicemotion', onMotion);
     render();
   }
+  function nativeTick(){
+    try{
+      var raw = NATIVE.getSteps();
+      var n = parseInt(String(raw == null ? '' : raw).replace(/[^0-9]/g, ''), 10);
+      if(isFinite(n) && n > count){ count = n; save(); render(); }
+    }catch(e){}
+  }
+  function startNative(){
+    try{ if(typeof NATIVE.requestPermission === 'function') NATIVE.requestPermission(); }catch(e){}
+    nativeTick();
+    if(!nativeTimer) nativeTimer = setInterval(nativeTick, 5000);
+  }
   window.stStepsEnable = function(){
+    if(NATIVE){ startNative(); return; }
     if(!supported){ render(); return; }
     if(typeof DeviceMotionEvent.requestPermission === 'function'){
       DeviceMotionEvent.requestPermission().then(function(s){
@@ -2690,10 +2707,11 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
       }).catch(function(){ render(); });
     } else { permState = 'ok'; start(); }
   };
-  window.stStepsRender = function(){ load(); render(); };
+  window.stStepsRender = function(){ load(); render(); if(NATIVE) nativeTick(); };
   window.stStepsTest = function(n){ count = n|0; save(); render(); };
   load(); render();
-  if(supported) start();
+  if(NATIVE) startNative();
+  else if(supported) start();
 })();
 
 /* ================= مجموعة بابلو ================= */
