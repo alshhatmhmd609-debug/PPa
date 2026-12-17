@@ -588,6 +588,11 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
   .gr-mem{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
   .gr-chip{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#12213a;border:1px solid #24314f;color:#cfe0ff}
   .gr-chip.ad{background:linear-gradient(90deg,#3b82f6,#60a5fa);color:#fff;border:0;font-weight:700}
+  .gr-cnt{font-size:12px;color:#9fb2d4;margin:12px 0 0}
+  .gr-cnt b{color:#eaf2ff;font-size:13.5px;font-weight:800}
+  .gr-mem.all{max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 2px 0;border-radius:10px}
+  .gr-more{font-size:11.5px;color:#8199bb;margin-top:10px}
+  .gr-toggle{margin-top:8px}
   .gr-req{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 0;border-top:1px solid #1b2740}
   .gr-req:first-of-type{border-top:0;padding-top:2px}
   .gr-req .nm{font-size:13px;color:#eaf2ff;font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2729,18 +2734,34 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
       : 'مش عارف يجيب بيانات المجموعة دلوقتي. جرّب تاني.';
     box.innerHTML = card('مجموعة بابلو', txt);
   }
+  var grShowAll = false, lastData = null;
+  window.grToggleMembers = function(){ grShowAll = !grShowAll; if(lastData) draw(lastData); };
   function draw(d){
     var box = $('gr-body'); if(!box) return;
+    lastData = d;
     if(!d || !d.ok){ fail({message:'no_group'}); return; }
     var nm = esc2(d.name || 'بابلو'), html = '';
     if(d.role){
+      var mem = d.members || [], total = mem.length, SHOW = 13;
+      var head = mem.slice(0, SHOW), rest = total - head.length;
+      function chip(m){
+        return '<span class="gr-chip' + (m.role === 'admin' ? ' ad' : '') + '">' + esc2(m.name) + (m.role === 'admin' ? ' · مشرف' : '') + '</span>';
+      }
       html += '<div class="gr-card"><div class="gr-h">' + nm + '</div><div class="gr-s">'
             + (d.role === 'admin' ? 'انت المشرف على المجموعة — أي حد عايز يخش يبعتلك طلب.' : 'انت عضو في المجموعة.')
-            + '</div><div class="gr-mem">';
-      (d.members || []).forEach(function(m){
-        html += '<span class="gr-chip' + (m.role === 'admin' ? ' ad' : '') + '">' + esc2(m.name) + (m.role === 'admin' ? ' · مشرف' : '') + '</span>';
-      });
-      html += '</div></div>';
+            + '</div>';
+      html += '<div class="gr-cnt"><b>' + total + '</b> عضو في المجموعة</div>';
+      html += '<div class="gr-mem' + (grShowAll ? ' all' : '') + '">';
+      head.forEach(function(m){ html += chip(m); });
+      if(grShowAll) mem.slice(SHOW).forEach(function(m){ html += chip(m); });
+      html += '</div>';
+      if(rest > 0 && !grShowAll){
+        html += '<div class="gr-more">و ' + rest + ' عضو تاني</div>'
+              + '<button class="gr-b n gr-toggle" onclick="grToggleMembers()">شوف الكل</button>';
+      } else if(grShowAll && total > SHOW){
+        html += '<button class="gr-b n gr-toggle" onclick="grToggleMembers()">اقفل القايمة</button>';
+      }
+      html += '</div>';
       if(d.role === 'admin'){
         var reqs = d.requests || [];
         html += '<div class="gr-card"><div class="gr-h">طلبات الانضمام</div>';
