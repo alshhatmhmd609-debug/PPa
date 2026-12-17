@@ -2638,7 +2638,8 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
 (function(){
   var smooth = 9.81, armed = false, lastStep = 0, count = 0, running = false;
   var supported = (typeof DeviceMotionEvent !== 'undefined');
-  var needPerm = supported && (typeof DeviceMotionEvent.requestPermission === 'function');
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var needPerm = supported && isIOS && (typeof DeviceMotionEvent.requestPermission === 'function');
   var permState = needPerm ? 'ask' : 'ok';
   function $(id){ return document.getElementById(id); }
   function dayKey(){
