@@ -2318,5 +2318,218 @@ body.has-ib{padding-bottom:196px}
 })();
 </script>
 
+
+<style id="auth-ui">
+#auth-mask .modal{max-width:420px}
+#auth-mask h3{margin:0 0 4px}
+#auth-sub{margin:0 0 12px;font-size:12px;color:#9fb6d6;line-height:1.5}
+.auth-tabs{display:flex;gap:6px;background:rgba(9,18,34,.7);border:1px solid rgba(96,165,250,.2);border-radius:12px;padding:4px;margin-bottom:10px}
+.auth-tabs button{flex:1;border:0;background:none;color:#9fb6d6;font-family:inherit;font-weight:700;font-size:13px;padding:8px 4px;border-radius:9px}
+.auth-tabs button.on{background:linear-gradient(140deg,#2b7cff,#4fc3f7);color:#04101f}
+.auth-f{margin-bottom:8px}
+.auth-f input{width:100%;box-sizing:border-box;background:rgba(7,14,28,.85);border:1px solid rgba(96,165,250,.25);
+  border-radius:12px;padding:11px 12px;color:#eaf2ff;font-family:inherit;font-size:14px;outline:none}
+.auth-f input:focus{border-color:#4fc3f7}
+.auth-f input::placeholder{color:#6f86a6}
+.auth-err{font-size:12px;color:#ffb4b4;background:rgba(120,20,20,.25);border:1px solid rgba(255,120,120,.3);
+  border-radius:10px;padding:8px 10px;margin:2px 0 8px;line-height:1.5}
+.auth-note{font-size:11.5px;color:#8fa6c6;line-height:1.6;margin:0 0 10px}
+#acc-row{display:flex;flex-direction:column;gap:8px;border:1px solid rgba(96,165,250,.25);border-radius:14px;
+  padding:10px 12px;margin-bottom:10px;background:rgba(9,18,34,.6)}
+#acc-row .acc-top{display:flex;align-items:center;gap:10px}
+#acc-row .acc-av{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(140deg,#2b7cff,#4fc3f7);color:#04101f;font-weight:800;font-size:14px}
+#acc-row .acc-t{flex:1 1 auto;min-width:0;text-align:right}
+#acc-row .acc-t b{display:block;font-size:13.5px;color:#eaf2ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acc-row .acc-t span{display:block;font-size:11px;color:#9fb6d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acc-row .acc-btns{display:flex;gap:8px}
+#acc-row .acc-btns button{flex:1;border:0;border-radius:10px;padding:9px 8px;font-family:inherit;font-weight:700;font-size:12.5px}
+#acc-row .acc-btns .p{background:linear-gradient(140deg,#4fc3f7,#2b7cff);color:#04101f}
+#acc-row .acc-btns .s{background:rgba(96,165,250,.14);color:#bfdbfe;border:1px solid rgba(96,165,250,.3)}
+</style>
+
+<div class="mask" id="auth-mask">
+  <div class="modal">
+    <h3 id="auth-title">إنشاء حساب</h3>
+    <p id="auth-sub">بياناتك هتتحفظ على حسابك، وتقدر تفتحها من أي تليفون.</p>
+    <div class="auth-tabs">
+      <button id="at-signup" class="on" type="button">حساب جديد</button>
+      <button id="at-login" type="button">دخول</button>
+    </div>
+    <p class="auth-note" id="auth-off" hidden>الحسابات لسه مش متفعّلة على النسخة دي. التطبيق شغال عادي وبيحفظ على التليفون.</p>
+    <div class="auth-f" id="af-name"><input id="auth-name" type="text" placeholder="اسمك" autocomplete="name"></div>
+    <div class="auth-f"><input id="auth-email" type="email" placeholder="الإيميل" autocomplete="email" dir="ltr"></div>
+    <div class="auth-f"><input id="auth-pass" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="current-password" dir="ltr"></div>
+    <div class="auth-err" id="auth-err" hidden></div>
+    <div class="mbtns">
+      <button class="ok" id="auth-go" type="button">إنشاء الحساب</button>
+      <button class="no" type="button" onclick="closeAuth()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script id="auth-js">
+/* ====== إعدادات الحسابات (Supabase) — ناقصة لحد ما توصل القيم ======
+   المطلوب: Project URL + anon public key من Supabase (Project Settings ← API).
+   القيم دي مش سر، عادي تبقى جوه كود الموقع. */
+var SUPABASE_URL = "";
+var SUPABASE_ANON_KEY = "";
+
+(function(){
+  var authMode = 'signup';
+  var currentUser = null;
+
+  function $(id){ return document.getElementById(id); }
+  function authReady(){ return !!(SUPABASE_URL && SUPABASE_ANON_KEY); }
+
+  /* ---------- فصل بيانات كل حساب على التليفون ---------- */
+  var nsOK = false, NS = '';
+  function installNS(){
+    if(nsOK) return true;
+    try{
+      var probe = '__ns_probe__';
+      var origGet = localStorage.getItem, origSet = localStorage.setItem, origRem = localStorage.removeItem;
+      localStorage.getItem = function(k){ return origGet.call(localStorage, k.indexOf('sb-')===0 ? k : NS + k); };
+      localStorage.setItem = function(k,v){ return origSet.call(localStorage, k.indexOf('sb-')===0 ? k : NS + k, v); };
+      localStorage.removeItem = function(k){ return origRem.call(localStorage, k.indexOf('sb-')===0 ? k : NS + k); };
+      localStorage.setItem(probe,'1');
+      nsOK = (localStorage.getItem(probe) === '1');
+      localStorage.removeItem(probe);
+      if(!nsOK){ localStorage.getItem = origGet; localStorage.setItem = origSet; localStorage.removeItem = origRem; }
+    }catch(e){ nsOK = false; }
+    return nsOK;
+  }
+  function setNS(uid){
+    var next = uid ? ('u:' + uid + ':') : 'g:';
+    if(next === NS) return;
+    var prev = NS;
+    NS = next;
+    installNS();
+    if(prev === '' && uid) migrateGuest(uid);
+  }
+  function migrateGuest(uid){
+    try{
+      var target = 'u:' + uid + ':', keys = [], i;
+      for(i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(k && k.indexOf(target)===0) return; }
+      for(i=0;i<localStorage.length;i++){ var kk = localStorage.key(i); if(kk && kk.indexOf('u:')!==0 && kk.indexOf('g:')!==0 && kk.indexOf('sb-')!==0) keys.push(kk); }
+      for(i=0;i<keys.length;i++){ var v = localStorage.getItem(keys[i]); if(v!==null) localStorage.setItem(keys[i], v); }
+    }catch(e){}
+  }
+
+  /* ---------- واجهة ---------- */
+  var ERR = {
+    'invalid_credentials':'الإيميل أو كلمة السر غلط.',
+    'email_not_confirmed':'الإيميل لسه مش متأكد — افتح الرسالة اللي جاتلك واضغط اللينك.',
+    'user_already_exists':'الإيميل ده متسجل قبل كده. جرّب تدخل بيه.',
+    'email_exists':'الإيميل ده متسجل قبل كده. جرّب تدخل بيه.',
+    'weak_password':'كلمة السر قصيرة — ٦ حروف على الأقل.',
+    'over_request_rate_limit':'محاولات كتير. استنى شوية وجرّب تاني.',
+    'signup_disabled':'التسجيل مقفول في إعدادات المشروع.'
+  };
+  function showErr(msg){ var e = $('auth-err'); if(!e) return; if(!msg){ e.hidden = true; e.textContent=''; return; } e.hidden = false; e.textContent = msg; }
+  function setMode(m){
+    authMode = m;
+    var su = $('at-signup'), li = $('at-login');
+    if(su) su.className = (m==='signup' ? 'on' : '');
+    if(li) li.className = (m==='login' ? 'on' : '');
+    var nf = $('af-name'); if(nf) nf.style.display = (m==='signup' ? '' : 'none');
+    var t = $('auth-title'), g = $('auth-go'), sub = $('auth-sub');
+    if(t) t.textContent = (m==='signup' ? 'إنشاء حساب' : 'دخول بحسابك');
+    if(g) g.textContent = (m==='signup' ? 'إنشاء الحساب' : 'دخول');
+    if(sub) sub.textContent = (m==='signup' ? 'بياناتك هتتحفظ على حسابك، وتقدر تفتحها من أي تليفون.' : 'ادخل بإيميلك وكلمة السر، وهتلاقي بياناتك زي ما هي.');
+    showErr('');
+  }
+  window.openAuth = function(mode){
+    setMode(mode || 'signup');
+    var off = $('auth-off'); if(off) off.hidden = authReady();
+    var m = $('auth-mask'); if(m) m.classList.add('show');
+  };
+  window.closeAuth = function(){ var m = $('auth-mask'); if(m) m.classList.remove('show'); showErr(''); };
+
+  /* ---------- التسجيل والدخول (بتشتغل بعد ما القيم توصل) ---------- */
+  function sbAuth(){ return (window.sb && window.sb.auth) || null; }
+  function submit(){
+    var email = ($('auth-email').value || '').trim();
+    var pass = ($('auth-pass').value || '');
+    var name = ($('auth-name') && $('auth-name').value || '').trim();
+    showErr('');
+    if(!authReady()){ showErr('الحسابات لسه مش متفعّلة على النسخة دي — ناقصين إعدادات Supabase.'); return; }
+    if(!email || email.indexOf('@') < 0){ showErr('اكتب إيميل صح.'); return; }
+    if(pass.length < 6){ showErr('كلمة السر ٦ حروف على الأقل.'); return; }
+    if(authMode === 'signup' && !name){ showErr('اكتب اسمك.'); return; }
+    var a = sbAuth();
+    if(!a){ showErr('مكتبة الحسابات لسه مش محمّلة — جرّب تاني.'); return; }
+    var g = $('auth-go'); if(g){ g.disabled = true; g.textContent = 'لحظة…'; }
+    var p = (authMode === 'signup')
+      ? a.signUp({email:email, password:pass, options:{data:{name:name}}})
+      : a.signInWithPassword({email:email, password:pass});
+    p.then(function(res){
+      if(g){ g.disabled = false; }
+      if(res && res.error){ setMode(authMode); showErr(ERR[res.error.code] || res.error.message); return; }
+      closeAuth();
+      if(res && res.data && res.data.user){
+        currentUser = res.data.user;
+        setNS(currentUser.id);
+        renderAccount();
+      } else {
+        setMode('login');
+        showErr('تمام — بعتنالك رسالة تأكيد على الإيميل. افتحها وبعدين ادخل.');
+      }
+    }).catch(function(){
+      if(g){ g.disabled = false; }
+      setMode(authMode);
+      showErr('النت فصل أو حصل خطأ — جرّب تاني.');
+    });
+  }
+
+  function logout(){
+    var a = sbAuth(); if(!a) return;
+    a.signOut().then(function(){ currentUser = null; setNS(''); renderAccount(); });
+  }
+
+  window.renderAccount = function(){
+    var box = $('acc-row');
+    if(!box) return;
+    var u = currentUser;
+    if(u){
+      var nm = (u.user_metadata && u.user_metadata.name) || (u.email ? u.email.split('@')[0] : 'حسابي');
+      var initial = (nm || '؟').trim().charAt(0);
+      box.innerHTML = '<div class="acc-top"><span class="acc-av">' + initial + '</span>' +
+        '<span class="acc-t"><b>' + nm + '</b><span dir="ltr">' + (u.email || '') + '</span></span></div>' +
+        '<div class="acc-btns"><button class="s" type="button" onclick="logoutAccount()">خروج</button>' +
+        '<button class="p" type="button" onclick="closeProfile()">تمام</button></div>';
+    } else {
+      box.innerHTML = '<div class="acc-top"><span class="acc-av">؟</span>' +
+        '<span class="acc-t"><b>مش داخل بحساب</b><span>بياناتك محفوظة على التليفون بس</span></span></div>' +
+        '<div class="acc-btns"><button class="p" type="button" onclick="openAuth(\'signup\')">إنشاء حساب</button>' +
+        '<button class="s" type="button" onclick="openAuth(\'login\')">دخول</button></div>';
+    }
+  };
+  window.logoutAccount = logout;
+
+  function wire(){
+    var su = $('at-signup'), li = $('at-login'), go = $('auth-go'), mask = $('auth-mask');
+    if(su) su.onclick = function(){ setMode('signup'); };
+    if(li) li.onclick = function(){ setMode('login'); };
+    if(go) go.onclick = submit;
+    if(mask) mask.onclick = function(e){ if(e.target === mask) closeAuth(); };
+    var pass = $('auth-pass');
+    if(pass) pass.onkeydown = function(e){ if(e.key === 'Enter') submit(); };
+    var box = $('prof-body');
+    if(box && !$('acc-row')){
+      var row = document.createElement('div');
+      row.id = 'acc-row';
+      box.parentNode.insertBefore(row, box);
+      renderAccount();
+    }
+  }
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', wire); } else { wire(); }
+  var _op = window.openProfile;
+  if(typeof _op === 'function'){
+    window.openProfile = function(){ _op.apply(this, arguments); try{ renderAccount(); }catch(e){} };
+  }
+})();
+</script>
+
 </body>
 </html>
