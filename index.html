@@ -547,6 +547,35 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
 <style>
 .hero-img{object-position:50% 26%}
 </style>
+<style id="fix-sheet-v31">
+  /* شيت الصنف: مفيش حاجة تتقطع أفقياً على أي عرض */
+  #one-sheet .sheetin, #one-sheet .sheetin *{box-sizing:border-box; max-width:100%}
+  #one-sheet .onein{overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch}
+  #one-sheet .omodes{width:100%; max-width:100%; box-sizing:border-box}
+  #one-sheet .omode{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:2px; padding-right:2px}
+  #one-sheet .oqty{justify-content:space-between; gap:clamp(8px,4vw,18px); padding:0 2px}
+  #one-sheet .oqty .qb{flex:0 0 auto}
+  #one-sheet .oqty .qv{flex:1 1 auto; min-width:0}
+  #one-sheet .ogin{flex-wrap:wrap}
+  #one-sheet .ogin input{max-width:100%}
+  #one-sheet .onut .mac{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+  #one-sheet .onut .mac>div{min-width:0; padding-left:2px; padding-right:2px}
+  #one-sheet .onut .kc b{font-size:clamp(30px,9vw,38px)}
+  #one-sheet .onut .per, #one-sheet .onut .note, #one-sheet .oeq,
+  #one-sheet .onehero .onm, #one-sheet .onehero .ob, #one-sheet .onut .mac b{
+    overflow-wrap:anywhere; word-break:break-word; hyphens:none
+  }
+  #one-sheet .onehero em{max-width:100%}
+  #one-sheet .oadd{max-width:100%; box-sizing:border-box}
+  @media (max-width:340px){
+    #one-sheet .oqty .qb{width:40px; height:40px; font-size:20px}
+    #one-sheet .oqty .qv b{font-size:30px}
+    #one-sheet .onehero em{font-size:52px}
+    #one-sheet .onut .mac b{font-size:15px}
+    #one-sheet .onut .mac span{font-size:10px}
+    #one-sheet .onut{padding:10px}
+  }
+</style>
 </head>
 <body>
 <div class="splash" id="splash"><div class="ring"></div><b>سعراتي</b><span>بجهّز قايمتك…</span></div>
@@ -2368,12 +2397,13 @@ body.has-ib{padding-bottom:196px}
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
 <script id="auth-js">
 /* ====== إعدادات الحسابات (Supabase) — ناقصة لحد ما توصل القيم ======
    المطلوب: Project URL + anon public key من Supabase (Project Settings ← API).
    القيم دي مش سر، عادي تبقى جوه كود الموقع. */
-var SUPABASE_URL = "";
-var SUPABASE_ANON_KEY = "";
+var SUPABASE_URL = "https://nebyhalmxtsdyvivhapd.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
 
 (function(){
   var authMode = 'signup';
@@ -2467,6 +2497,14 @@ var SUPABASE_ANON_KEY = "";
       if(g){ g.disabled = false; }
       if(res && res.error){ setMode(authMode); showErr(ERR[res.error.code] || res.error.message); return; }
       closeAuth();
+      if(res && res.data && res.data.session){
+        currentUser = res.data.session.user;
+        setNS(currentUser.id);
+        renderAccount();
+        try{ sessionStorage.setItem('acc_just','1'); }catch(e){}
+        setTimeout(function(){ location.reload(); }, 350);
+        return;
+      }
       if(res && res.data && res.data.user){
         currentUser = res.data.user;
         setNS(currentUser.id);
@@ -2484,7 +2522,11 @@ var SUPABASE_ANON_KEY = "";
 
   function logout(){
     var a = sbAuth(); if(!a) return;
-    a.signOut().then(function(){ currentUser = null; setNS(''); renderAccount(); });
+    a.signOut().then(function(){
+      currentUser = null; setNS(''); renderAccount();
+      try{ sessionStorage.setItem('acc_just','out'); }catch(e){}
+      setTimeout(function(){ location.reload(); }, 200);
+    }).catch(function(){});
   }
 
   window.renderAccount = function(){
@@ -2528,6 +2570,47 @@ var SUPABASE_ANON_KEY = "";
   if(typeof _op === 'function'){
     window.openProfile = function(){ _op.apply(this, arguments); try{ renderAccount(); }catch(e){} };
   }
+
+  /* ---------- تشغيل Supabase ---------- */
+  try{
+    if(authReady() && window.supabase && window.supabase.createClient){
+      window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
+      });
+    }
+  }catch(e){ window.sb = null; }
+
+  function applySession(u){
+    currentUser = u || null;
+    try{ setNS(currentUser ? currentUser.id : ''); }catch(e){}
+    try{ renderAccount(); }catch(e){}
+  }
+  window.sbApplySession = applySession;
+
+  if(window.sb){
+    try{
+      window.sb.auth.getSession().then(function(r){
+        var s = r && r.data && r.data.session;
+        if(s && s.user) applySession(s.user);
+      }).catch(function(){});
+      window.sb.auth.onAuthStateChange(function(ev, s){
+        if(s && s.user) applySession(s.user);
+        else if(ev === 'SIGNED_OUT') applySession(null);
+      });
+    }catch(e){}
+  }
+
+  /* رجّع المستخدم على البروفايل بعد الدخول/الخروج */
+  try{
+    var just = sessionStorage.getItem('acc_just');
+    if(just){
+      sessionStorage.removeItem('acc_just');
+      setTimeout(function(){
+        try{ if(typeof goTab === 'function') goTab('prof'); }catch(e){}
+        try{ if(just === '1' && typeof openProfile === 'function') openProfile(); }catch(e){}
+      }, 800);
+    }
+  }catch(e){}
 })();
 </script>
 
