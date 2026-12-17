@@ -601,6 +601,25 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
   .gr-b{font-size:12px;padding:8px 12px;border-radius:10px;border:0;font-family:inherit;font-weight:700}
   .gr-b.y{background:linear-gradient(90deg,#3b82f6,#60a5fa);color:#fff}
   .gr-b.n{background:#16213c;color:#9fb2d4;border:1px solid #24314f}
+  .gc-card{padding:12px 12px 10px}
+  .gc-list{max-height:44vh;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 2px 4px;display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .gc-empty{font-size:12px;color:#8199bb;text-align:center;padding:22px 0}
+  .gc-row{display:flex;gap:8px;align-items:flex-end;width:100%}
+  .gc-row.mine{justify-content:flex-start}
+  .gc-av{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#12213a;border:1px solid #24314f;color:#9fe8cf;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .gc-bub{max-width:76%;background:#101d33;border:1px solid #1f2d49;border-radius:14px 14px 14px 4px;padding:7px 10px 6px;display:flex;flex-direction:column;gap:3px}
+  .gc-bub.mine{background:linear-gradient(135deg,#0f3b32,#12503f);border-color:#1f6f57;border-radius:14px 14px 4px 14px;margin-inline-start:auto}
+  .gc-nm{font-size:11.5px;font-weight:800;color:#7ee0bf}
+  .gc-demo{font-size:9px;color:#9fb2d4;font-style:normal;font-weight:700;background:#16213c;border-radius:6px;padding:1px 4px;margin-inline-start:4px}
+  .gc-tx{font-size:13.5px;color:#eaf2ff;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+  .gc-tm{font-size:9.5px;color:#7d90b0;align-self:flex-end}
+  .gc-inbar{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .gc-inbar input{flex:1;min-width:0;background:#0b1524;border:1px solid #24314f;border-radius:12px;padding:12px;color:#eaf2ff;font-family:inherit;font-size:13.5px}
+  .gc-inbar input::placeholder{color:#6f83a3}
+  .gc-send{flex:0 0 auto;width:46px;height:44px;border-radius:12px;border:0;background:linear-gradient(135deg,#34d399,#22c55e);color:#062018;display:flex;align-items:center;justify-content:center;font-family:inherit}
+  .gc-send[disabled]{opacity:.5}
+  .gc-note{font-size:10.5px;color:#6f83a3;margin-top:8px;text-align:center}
+  .gc-note.err{color:#fca5a5}
 </style>
 </head>
 <body>
@@ -2735,7 +2754,128 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
     box.innerHTML = card('مجموعة بابلو', txt);
   }
   var grShowAll = false, lastData = null;
+  var MSGS = [], pollTimer = null, sending = false, msgKey = '', atBottom = true;
+
   window.grToggleMembers = function(){ grShowAll = !grShowAll; if(lastData) draw(lastData); };
+
+  /* ---------- وقت الرسالة ---------- */
+  function timeLabel(ts){
+    try{
+      var d = new Date(ts), now = new Date(), diff = (now - d) / 1000;
+      if(!isFinite(diff)) return '';
+      if(diff < 60) return 'الآن';
+      if(diff < 3600) return 'قبل ' + Math.floor(diff/60) + ' د';
+      var hm = ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2);
+      if(d.toDateString() === now.toDateString()) return hm;
+      var y = new Date(now.getTime() - 86400000);
+      if(d.toDateString() === y.toDateString()) return 'أمس ' + hm;
+      return d.getDate() + '/' + (d.getMonth()+1) + ' ' + hm;
+    }catch(e){ return ''; }
+  }
+  function ava(name){
+    var ch = String(name == null ? '' : name).trim().charAt(0) || '؟';
+    return '<span class="gc-av">' + esc2(ch) + '</span>';
+  }
+  function msgHTML(m){
+    var mine = !!m.mine;
+    return '<div class="gc-row' + (mine ? ' mine' : '') + '">'
+      + (mine ? '' : ava(m.name))
+      + '<div class="gc-bub' + (mine ? ' mine' : '') + '">'
+      + (mine ? '' : '<span class="gc-nm">' + esc2(m.name) + (m.demo ? '<i class="gc-demo">تجريبي</i>' : '') + '</span>')
+      + '<span class="gc-tx">' + esc2(m.body) + '</span>'
+      + '<span class="gc-tm">' + timeLabel(m.at) + '</span>'
+      + '</div></div>';
+  }
+  function renderMsgs(scroll){
+    var list = $('gc-list'); if(!list) return;
+    if(!MSGS.length){
+      list.innerHTML = '<div class="gc-empty">لسه مفيش رسايل — ابدأ انت الكلام.</div>';
+      return;
+    }
+    list.innerHTML = MSGS.map(msgHTML).join('');
+    if(scroll) list.scrollTop = list.scrollHeight;
+  }
+  function keyOf(arr){
+    if(!arr || !arr.length) return '0';
+    var last = arr[arr.length-1];
+    return arr.length + '|' + last.id + '|' + last.at;
+  }
+
+  /* ---------- الشات ---------- */
+  function chatCard(){
+    return '<div class="gr-card gc-card">'
+      + '<div class="gr-h">الشات</div>'
+      + '<div class="gr-s">كل اللي في المجموعة بيشوف الكلام ويرد.</div>'
+      + '<div class="gc-list" id="gc-list"></div>'
+      + '<div class="gc-inbar">'
+      + '<input id="gc-in" placeholder="اكتب رسالة…" maxlength="500" autocomplete="off" enterkeyhint="send">'
+      + '<button class="gc-send" id="gc-send" type="button" aria-label="ابعت">'
+      + '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2.6 20.8 22 12 2.6 3.2l2.5 7.6L15 12 5.1 13.2 2.6 20.8Z" fill="currentColor"/></svg>'
+      + '</button></div>'
+      + '<div class="gc-note" id="gc-note">الرسايل بتظهر لكل اللي في المجموعة.</div>'
+      + '</div>';
+  }
+  function wireChat(){
+    var inp = $('gc-in'), btn = $('gc-send'), list = $('gc-list');
+    if(list){
+      list.addEventListener('scroll', function(){
+        atBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 60;
+      });
+    }
+    if(inp){
+      inp.addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){ e.preventDefault(); window.grSend(); }
+      });
+    }
+    if(btn) btn.addEventListener('click', function(){ window.grSend(); });
+  }
+  function note(t){
+    var n = $('gc-note'); if(!n) return;
+    n.textContent = t || 'الرسايل بتظهر لكل اللي في المجموعة.';
+    n.className = 'gc-note' + (t ? ' err' : '');
+  }
+  function fetchMsgs(cb){
+    if(!window.sb) return;
+    window.sb.rpc('sg_msgs', { p_limit: 60 }).then(function(res){
+      if(res && res.error){ if(cb) cb(res.error); return; }
+      var d = res && res.data;
+      if(!d || !d.ok){ if(cb) cb(d || {}); return; }
+      var arr = d.messages || [];
+      var k = keyOf(arr);
+      if(k !== msgKey){
+        msgKey = k;
+        MSGS = arr;
+        renderMsgs(atBottom);
+      }
+      if(cb) cb(null);
+    }).catch(function(){ if(cb) cb({}); });
+  }
+  window.grSend = function(){
+    if(!window.sb || sending) return;
+    var inp = $('gc-in'); if(!inp) return;
+    var txt = String(inp.value || '').trim();
+    if(!txt){ inp.focus(); return; }
+    sending = true;
+    var btn = $('gc-send'); if(btn) btn.disabled = true;
+    note('');
+    window.sb.rpc('sg_send', { p_body: txt }).then(function(res){
+      sending = false;
+      if(btn) btn.disabled = false;
+      if(res && res.error){ note('الرسالة مابعتتش — جرّب تاني.'); return; }
+      var d = res && res.data;
+      if(!d || !d.ok){ note(d && d.error === 'not_member' ? 'انت مش عضو في المجموعة.' : 'الرسالة مابعتتش — جرّب تاني.'); return; }
+      inp.value = '';
+      atBottom = true;
+      msgKey = '';
+      fetchMsgs(function(){ inp.focus(); });
+    }).catch(function(){
+      sending = false;
+      if(btn) btn.disabled = false;
+      note('الرسالة مابعتتش — جرّب تاني.');
+    });
+  };
+
+  /* ---------- الشاشة ---------- */
   function draw(d){
     var box = $('gr-body'); if(!box) return;
     lastData = d;
@@ -2743,6 +2883,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
     var nm = esc2(d.name || 'بابلو'), html = '';
     if(d.role){
       var mem = d.members || [], total = mem.length, SHOW = 13;
+      var shown = (typeof d.member_count === 'number' && isFinite(d.member_count)) ? d.member_count : total;
       var head = mem.slice(0, SHOW), rest = total - head.length;
       function chip(m){
         return '<span class="gr-chip' + (m.role === 'admin' ? ' ad' : '') + '">' + esc2(m.name) + (m.role === 'admin' ? ' · مشرف' : '') + '</span>';
@@ -2750,7 +2891,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
       html += '<div class="gr-card"><div class="gr-h">' + nm + '</div><div class="gr-s">'
             + (d.role === 'admin' ? 'انت المشرف على المجموعة — أي حد عايز يخش يبعتلك طلب.' : 'انت عضو في المجموعة.')
             + '</div>';
-      html += '<div class="gr-cnt"><b>' + total + '</b> عضو في المجموعة</div>';
+      html += '<div class="gr-cnt"><b>' + Number(shown).toLocaleString('en-US') + '</b> عضو في المجموعة</div>';
       html += '<div class="gr-mem' + (grShowAll ? ' all' : '') + '">';
       head.forEach(function(m){ html += chip(m); });
       if(grShowAll) mem.slice(SHOW).forEach(function(m){ html += chip(m); });
@@ -2762,6 +2903,9 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
         html += '<button class="gr-b n gr-toggle" onclick="grToggleMembers()">اقفل القايمة</button>';
       }
       html += '</div>';
+
+      html += chatCard();
+
       if(d.role === 'admin'){
         var reqs = d.requests || [];
         html += '<div class="gr-card"><div class="gr-h">طلبات الانضمام</div>';
@@ -2781,7 +2925,31 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
                    '<button class="goalsbtn" style="margin-top:12px" onclick="grAsk()">اطلب الانضمام</button>');
     }
     box.innerHTML = html;
+    if(d.role){
+      wireChat();
+      renderMsgs(true);
+      fetchMsgs();
+      startPoll();
+    } else {
+      stopPoll();
+    }
   }
+
+  /* ---------- تحديث تلقائي ---------- */
+  function groupVisible(){
+    var s = $('tab-group');
+    return !!(s && !s.classList.contains('hide'));
+  }
+  function startPoll(){
+    stopPoll();
+    pollTimer = setInterval(function(){
+      if(!groupVisible()){ return; }
+      fetchMsgs();
+    }, 4000);
+  }
+  function stopPoll(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+  window.grStopPoll = stopPoll;
+
   window.grLoad = function(){
     var box = $('gr-body'); if(!box) return;
     if(!window.sb){ box.innerHTML = card('مجموعة بابلو', 'الحسابات مش جاهزة على النسخة دي.'); return; }
@@ -2821,12 +2989,13 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
   if(typeof _goTab === 'function'){
     window.goTab = function(t){
       var r = _goTab.apply(this, arguments);
-      try{ if(t === 'group') window.grLoad(); }catch(e){}
+      try{ if(t === 'group') window.grLoad(); else window.grStopPoll(); }catch(e){}
       try{ if(t === 'steps' && window.stStepsRender) window.stStepsRender(); }catch(e){}
       return r;
     };
   }
 })();
+
 </script>
 </body>
 </html>
